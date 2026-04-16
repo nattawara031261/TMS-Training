@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TMS Orientation System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;700;800&family=Playfair+Display:wght@700;900&display=swap');
+        * { box-sizing: border-box; }
+        body { margin: 0; padding: 0; font-family: 'Sarabun', sans-serif; background: #f0f7ff; height: 100vh; overflow: hidden; }
+        
+        /* Login & Announcement Styles */
+        #login-section { background: url('https://i.postimg.cc/bwS4z3v1/bg-sea.jpg') center/cover; display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+        .login-card { background: rgba(255, 255, 255, 0.95); border-radius: 30px; padding: 40px; width: 90%; max-width: 450px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); text-align: center; }
+        .logo-area img { width: 150px; margin-bottom: 10px; }
+        .input-group { text-align: left; margin-bottom: 20px; }
+        .input-group label { display: block; font-weight: bold; color: #002d55; margin-bottom: 8px; }
+        .input-box, .select-box { width: 100%; padding: 12px 15px; border-radius: 12px; border: 2px solid #ddd; font-size: 16px; outline: none; transition: 0.3s; font-family: 'Sarabun'; }
+        .btn-login { width: 100%; padding: 15px; border-radius: 15px; border: none; background: #1a2b48; color: white; font-size: 18px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        
+        /* Announcement Modal */
+        #announcement-modal {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: rgba(0, 20, 40, 0.95);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+        }
+        .announcement-card {
+            background: white;
+            padding: 35px;
+            border-radius: 25px;
+            width: 90%;
+            max-width: 600px;
+            text-align: center;
+            box-shadow: 0 25px 60px rgba(0,0,0,0.4);
+            border-bottom: 8px solid #fbc02d;
+        }
+        .announcement-list { text-align: left; margin: 20px 0; line-height: 1.6; }
+        .btn-acknowledge {
+            background: #1a2b48;
+            color: white;
+            border: none;
+            padding: 16px 45px;
+            font-size: 18px;
+            font-weight: bold;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: 0.3s;
+            width: 100%;
+        }
+        .btn-acknowledge:hover { background: #0288d1; transform: translateY(-2px); }
+
+        /* UI Elements */
+        .header { background: white; height: 70px; padding: 0 30px; display: none; justify-content: space-between; align-items: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .header-logo-group { display: flex; align-items: center; gap: 12px; }
+        .header-logo-group img { height: 40px; }
+        #training-page { display: none; height: calc(100vh - 70px); }
+        .sidebar { width: 380px; background: #b3e5fc; padding: 20px; display: flex; flex-direction: column; border-right: 1px solid #90caf9; overflow-y: auto; }
+        .progress-container { background: rgba(255,255,255,0.5); padding: 15px; border-radius: 15px; margin-bottom: 20px; }
+        .progress-text { display: flex; justify-content: space-between; font-size: 14px; font-weight: bold; color: #002d55; margin-bottom: 8px; }
+        .progress-bar-bg { background: #e0e0e0; height: 12px; border-radius: 10px; overflow: hidden; }
+        .progress-bar-fill { background: #fbc02d; width: 0%; height: 100%; transition: 0.5s; }
+        .episode-group { margin-bottom: 15px; }
+        .episode-item { background: white; padding: 12px 15px; border-radius: 12px; margin-bottom: 5px; cursor: pointer; border: 1px solid #ddd; font-size: 13.5px; display: flex; align-items: center; gap: 10px; transition: 0.2s; }
+        .episode-item.active { border: 2px solid #0288d1; background: #e1f5fe; font-weight: bold; }
+        .episode-item.locked { opacity: 0.6; cursor: not-allowed; background: #f5f5f5; }
+        .sub-item { margin-left: 20px; font-size: 12px; padding: 8px 12px; background: rgba(255,255,255,0.4); border-radius: 8px; margin-top: 2px; cursor: pointer; transition: 0.2s; }
+        .sub-item.active-sub { border-left: 4px solid #0288d1; background: #fff; font-weight: bold; }
+        .main-content { flex-grow: 1; padding: 30px; background: #263238; overflow-y: auto; display: flex; flex-direction: column; align-items: center; }
+        .video-container { width: 100%; max-width: 900px; aspect-ratio: 16/9; background: #000; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .button-group { display: flex; gap: 15px; width: 100%; max-width: 900px; margin-top: 20px; }
+        .btn-action { flex: 1; padding: 15px; border-radius: 12px; border: none; font-size: 16px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .btn-back { background: #546e7a; color: white; }
+        .btn-next { background: #0288d1; color: white; }
+        .btn-quiz { background: #fbc02d; color: #002d55; }
+        .btn-cert { background: #4caf50 !important; color: white !important; }
+        .quiz-container { background: white; border-radius: 25px; width: 100%; max-width: 900px; padding: 40px; display: none; max-height: 80vh; overflow-y: auto; }
+        .passed-container { background: white; border-radius: 25px; width: 100%; max-width: 900px; padding: 40px; text-align: center; display: none; }
+        #cert-template { position: absolute; left: -9999px; top: -9999px; width: 1123px; height: 794px; }
+        .cert-container { width: 1123px; height: 794px; position: relative; background: url('https://i.postimg.cc/PJDNnk9J/Gold-White-and-Blue-Elegant-Appreciation-Certificate-(2).png') center/cover; display: flex; flex-direction: column; align-items: center; }
+        .cert-info-overlay { position: absolute; top: 43%; width: 100%; text-align: center; }
+        .cert-name-text { font-family: 'Playfair Display', serif; font-size: 40px; font-weight: 900; color: #1a2b48; text-transform: uppercase; margin: 0; letter-spacing: 2px; }
+        .cert-pos-text { font-family: 'Playfair Display', serif; font-size: 24px; color: #616161; margin-top: 8px; font-style: italic; font-weight: 700; }
+        .cert-date-info { font-family: 'Playfair Display', serif; position: absolute; bottom: 25px; left: 25px; font-size: 20px; font-weight: bold; color: #1a2b48; }
+        #score-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: white; padding: 30px; border-radius: 20px; width: 400px; text-align: center; }
+    </style>
+</head>
+<body>
+
+    <div id="announcement-modal">
+        <div class="announcement-card">
+            <div style="background: #fff3cd; color: #856404; padding: 10px; border-radius: 10px; margin-bottom: 15px; font-weight: bold; border: 1px solid #ffeeba;">
+                ⚠️ Pilot Phase Announcement
+            </div>
+            <img src="https://i.postimg.cc/50D0xrsS/logo.png" width="100" style="margin-bottom:15px;">
+            <h2 style="color: #002d55;">คำชี้แจงการใช้งานระบบ</h2>
+            <div class="announcement-list">
+                <p style="text-indent: 20px; color: #2c3e50; font-weight: 500;">
+                    ระบบนี้อยู่ระหว่างการ<b>ทดลองใช้งาน (Pilot Phase)</b> โดยเนื้อหาวิดีโอบางส่วนอาจยังไม่สมบูรณ์ครบถ้วน 
+                    จึงขอความร่วมมือจากผู้ใช้งานในการทดลองใช้ระบบ พร้อมทั้งให้ข้อเสนอแนะและความคิดเห็น 
+                    เพื่อนำไปปรับปรุงและพัฒนาระบบให้มีประสิทธิภาพยิ่งขึ้นต่อไป
+                </p>
+                <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
+                <ul style="font-size: 14px; color: #555;">
+                    <li>กรอกชื่อ-นามสกุล เป็น <b>ภาษาอังกฤษตัวพิมพ์ใหญ่</b></li>
+                    <li>เกณฑ์การผ่านแบบทดสอบคือ <b>85%</b></li>
+                    <li>เมื่อเรียนจบครบทุกบท สามารถกดรับเกียรติบัตรได้ทันที (แบบทดลองใช้)</li>
+                </ul>
+            </div>
+            <button class="btn-acknowledge" onclick="closeAnnouncement()">รับทราบและเข้าสู่ระบบ</button>
+        </div>
+    </div>
+
+    <div id="login-section">
+        <div class="login-card">
+            <div class="logo-area"><img src="https://i.postimg.cc/50D0xrsS/logo.png" alt="Logo"></div>
+            <h2 style="color:#002d55;">TMS Orientation</h2>
+            <div class="input-group">
+                <label>ชื่อ-นามสกุล (ENGLISH ONLY)</label>
+                <input type="text" id="username" class="input-box" placeholder="e.g. SOMJAI SOMDEE">
+            </div>
+            <div class="input-group">
+                <label>ตำแหน่ง (Position)</label>
+                <select id="userposition" class="select-box">
+                    <option value="">-- โปรดเลือกตำแหน่ง --</option>
+                    <option value="BARGE MASTER">BARGE MASTER</option>
+                    <option value="MASTER">MASTER</option>
+                    <option value="CHIEF OFFICER">CHIEF OFFICER</option>
+                    <option value="CHIEF ENGINEER">CHIEF ENGINEER</option>
+                    <option value="SECOND ENGINEER">SECOND ENGINEER</option>
+                    <option value="SAFETY OFFICER">SAFETY OFFICER</option>
+                    <option value="RADIO OPERATOR">RADIO OPERATOR</option>
+                    <option value="CRANE OPERATOR">CRANE OPERATOR</option>
+                    <option value="BOSUN">BOSUN</option>
+                    <option value="ASST.BOSUN">ASST.BOSUN</option>
+                    <option value="DECK HELPER">DECK HELPER</option>
+                    <option value="ELECTRICIAN">ELECTRICIAN</option>
+                    <option value="FITTER">FITTER</option>
+                    <option value="ABLE SEAMAN">ABLE SEAMAN</option>
+                    <option value="OILER">OILER</option>
+                </select>
+            </div>
+            <button onclick="enterTraining()" class="btn-login">เข้าสู่ระบบ / เรียนต่อ</button>
+        </div>
+    </div>
+
+    <header id="main-header" class="header">
+        <div class="header-logo-group">
+            <img src="https://i.postimg.cc/50D0xrsS/logo.png">
+            <div>
+                <h2 style="margin:0; font-size:16px;">Truth Maritime Services Co., Ltd.</h2>
+                <p style="margin:0; font-size:12px; color:#666;">ระบบอบรมพนักงานใหม่</p>
+            </div>
+        </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <div>ยินดีต้อนรับ <b><span id="display-name"></span></b></div>
+            <img src="https://cdn-icons-png.flaticon.com/512/182/182448.png" width="25" style="cursor:pointer" onclick="logout()" title="ออกจากระบบ">
+        </div>
+    </header>
+
+    <div id="training-page">
+        <div class="sidebar">
+            <div class="progress-container">
+                <div class="progress-text"><span>ความคืบหน้า</span><span id="prog-percent">0%</span></div>
+                <div class="progress-bar-bg"><div id="prog-fill" class="progress-bar-fill"></div></div>
+            </div>
+            <div id="side-items"></div>
+            <button class="btn-action" style="margin-top: 15px; padding: 10px; font-size: 13px; background:white; color:#002d55; border: 1px solid #0288d1;" onclick="toggleScoreModal(true)">📊 ดูคะแนนสอบสะสม</button>
+        </div>
+
+        <main class="main-content">
+            <div id="lesson-header" style="text-align: center; width: 100%;">
+                <h2 id="content-title" style="color:white; margin-bottom:5px;"></h2>
+                <p id="sub-title" style="color:#fbc02d; font-size:18px; margin-top:0; font-weight:bold;"></p>
+            </div>
+            <div id="video-area" class="video-container">
+                <iframe id="videoPlayer" src="" width="100%" height="100%" frameborder="0" allowfullscreen></iframe>
+            </div>
+            <div id="quiz-area" class="quiz-container">
+                <h2 style="text-align:center; color:#1a2b48;">แบบทดสอบท้ายบท</h2>
+                <hr>
+                <div id="quiz-questions"></div>
+                <button class="btn-action btn-next" style="margin-top:20px; width:100%;" onclick="submitQuiz()">ส่งแบบทดสอบ</button>
+            </div>
+            <div id="passed-area" class="passed-container">
+                <h1 id="passed-status-title" style="color:#4caf50;">🎉 ผ่านการอบรมในบทนี้!</h1>
+                <p id="score-result" style="font-size:22px; font-weight:bold; color:#1a2b48;"></p>
+                <div class="button-group">
+                    <button id="rewatch-btn" class="btn-action btn-back" style="display:none;" onclick="rewatchVideo()">ดูวิดีโอซ้ำ 🔄</button>
+                    <button id="next-btn-passed" class="btn-action btn-next" onclick="goNextLesson()">เริ่มบทถัดไป</button>
+                    <button id="cert-btn" class="btn-action btn-cert" style="display:none;" onclick="downloadCert()">ดาวน์โหลดเกียรติบัตร 🎓</button>
+                    <button id="feedback-btn" class="btn-action" style="display:none; background:#ff9800; color:white;" onclick="showFeedbackForm()">ช่วยประเมินระบบให้เราหน่อย ⭐</button>
+                </div>
+            </div>
+            <div id="control-area" class="button-group">
+                <button id="v-prev" class="btn-action btn-back" onclick="changeVideo(-1)">หัวข้อก่อนหน้า</button>
+                <button id="v-next" class="btn-action btn-next" onclick="changeVideo(1)">หัวข้อถัดไป</button>
+                <button id="q-start" class="btn-action btn-quiz" style="display:none;" onclick="showQuiz()">เริ่มทำแบบทดสอบ</button>
+            </div>
+        </main>
+    </div>
+
+<script>
+    // ฟังก์ชันปิดคำชี้แจง (เพิ่มใหม่)
+    function closeAnnouncement() {
+        document.getElementById('announcement-modal').style.display = 'none';
+    }
+
+    const lessons = [
+        { id: 1, name: "แนะนำบริษัท", subTopics: ["แนะนำบริษัท"], videos: ["https://nathalin-my.sharepoint.com/personal/tmshsseq_trainee_primamigrate_onmicrosoft_com/_layouts/15/embed.aspx?UniqueId=079ed91c-2f1d-4231-9a2c-504c907d67d0&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create"], qCount: 2, fullScore: 10 },
+        { id: 2, name: "ความรู้เกี่ยวกับความปลอดภัย", subTopics: ["Hierarchy of Contorls", "การรายงาน SOC", "เครื่องมือประเมินความเสี่ยง", "Control of Work"], 
+            videos: [ 
+                "https://nathalin-my.sharepoint.com/personal/tmshsseq_trainee_primamigrate_onmicrosoft_com/_layouts/15/embed.aspx?UniqueId=53355c9f-5acd-438a-9a9f-28bd30dc727f&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create",
+                "https://nathalin-my.sharepoint.com/personal/tmshsseq_trainee_primamigrate_onmicrosoft_com/_layouts/15/embed.aspx?UniqueId=7d009561-5ffc-40a1-b234-7791c72349de&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create",
+                "https://nathalin-my.sharepoint.com/personal/tmshsseq_trainee_primamigrate_onmicrosoft_com/_layouts/15/embed.aspx?UniqueId=fcebac62-f35a-46dc-8e7a-0700af82655b&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create",
+                "https://nathalin-my.sharepoint.com/personal/tmshsseq_trainee_primamigrate_onmicrosoft_com/_layouts/15/embed.aspx?UniqueId=6f16d73b-0f6c-4ac6-9c93-48e81b6e03d2&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create"
+            ],
+            qCount: 4, fullScore: 20 },
+        { id: 3, name: "กฎหมายความปลอดภัย", subTopics: ["หน้าที่นายจ้าง/ลูกจ้าง"], 
+            videos: [ 
+                "https://nathalin-my.sharepoint.com/personal/tmshsseq_trainee_primamigrate_onmicrosoft_com/_layouts/15/embed.aspx?UniqueId=0e1aecb3-8286-40c3-8ea8-04021d8d3267&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create",
+            ],
+            qCount: 2, fullScore: 20 },
+        { id: 4, name: "คู่มือความปลอดภัย", subTopics: ["วิดีโอคู่มือความปลอดภัย"], videos: ["https://nathalin-my.sharepoint.com/personal/tmshsseq_trainee_primamigrate_onmicrosoft_com/_layouts/15/embed.aspx?UniqueId=d6c7f739-97f0-4f1d-a669-d8c719c85bf9&embed=%7B%22ust%22%3Atrue%2C%22hv%22%3A%22CopyEmbedCode%22%7D&referrer=StreamWebApp&referrerScenario=EmbedDialog.Create"], qCount: 2, fullScore: 20 }
+    ];
+
+    const quizData = {
+        1: [ // ตอนที่ 1: แนะนำบริษัท & เรื่องทั่วไป
+            { q: "สีประจำบริษัท TMS คือสีอะไร? (อ้างอิงจากโลโก้)", a: ["ส้ม-ขาว", "น้ำเงิน-ขาว-เหลืองทอง", "เขียว-ดำ", "ชมพู-เทา"], c: 1 },
+            { q: "เรือ ที เอ็ม เอส จะนะ เป็นเรือประเภทใด?", a: ["เรือสำราญ", "เรือหางยาว", "เรือ Crew Boat", "เรือดำน้ำ"], c: 2 },
+            { q: "ชื่อย่อของบริษัท Truth Maritime Services คืออะไร?", a: ["TTS", "TMS", "TRU", "MMS"], c: 1 },
+            { q: "พนักงานใหม่ต้องทำสิ่งใดเป็นอันดับแรกเมื่อเข้าทำงาน?", a: ["ไปนอน", "รับการปฐมเทศนาและอบรมความปลอดภัย", "ออกเรือทันที", "กลับบ้าน"], c: 1 },
+            { q: "การอบรมนี้มีจุดประสงค์เพื่ออะไร?", a: ["เพื่อความสวยงาม", "เพื่อให้ทำงานได้อย่างปลอดภัย", "เพื่อความสนุกสนาน", "เพื่อสะสมแต้ม"], c: 1 },
+            { q: "TMS มีความเชี่ยวชาญด้านการขนส่งทางใด?", a: ["ทางอากาศ", "ทางน้ำ/ทะเล", "ทางบก", "ทางรถไฟ"], c: 1 },
+            { q: "ข้อใดคือชื่อเรือในกลุ่มบริษัท?", a: ["ไททานิค", "ที เอ็ม เอส จะนะ", "เรือเมล์", "เรือกอนโดลา"], c: 1 },
+            { q: "การทำงานบนเรือต้องให้ความสำคัญกับสิ่งใดมากที่สุด?", a: ["การแต่งหน้า", "ความปลอดภัย (Safety)", "ความเร็วอย่างเดียว", "การตกปลา"], c: 1 },
+            { q: "พนักงานควรสวมใส่ชุดอะไรขณะปฏิบัติงานบนเรือ?", a: ["ชุดนอน", "ชุด PPE / ชุดหมีตามระเบียบ", "ชุดว่ายน้ำ", "ชุดราตรี"], c: 1 },
+            { q: "หากพบเหตุฉุกเฉินบนเรือควรทำอย่างไร?", a: ["ยืนดู", "รีบแจ้งหัวหน้างานหรือผู้ควบคุมเรือ", "กระโดดน้ำทันที", "ถ่ายรูปเช็คอิน"], c: 1 }
+        ],
+        2: [ // ตอนที่ 2: ความรู้ความปลอดภัย
+            { q: "เครื่องหมาย PPE ย่อมาจากอะไร?", a: ["Personal Power Equipment", "Personal Protective Equipment", "People Play Easy", "Professional Part Exit"], c: 1 },
+            { q: "สีเหลืองในป้ายความปลอดภัยหมายถึงอะไร?", a: ["บังคับปฏิบัติ", "เตือน/ระวังอันตราย", "ปลอดภัย", "หยุด/ห้าม"], c: 1 },
+            { q: "หากต้องเข้าพื้นที่ที่มีเสียงดังควรสวมใส่อุปกรณ์ใด?", a: ["แว่นตา", "ที่อุดหู (Earplugs)", "ผ้าปิดจมูก", "ถุงมือ"], c: 1 },
+            { q: "หมวกนิรภัยมีไว้เพื่อป้องกันอะไร?", a: ["ป้องกันแดด", "ป้องกันแรงกระแทกที่ศีรษะ", "ป้องกันผมเสียทรง", "ป้องกันฝน"], c: 1 },
+            { q: "ก่อนเริ่มงานทุกครั้งควรมีการทำสิ่งใด?", a: ["T-Box Talk / ประชุมความปลอดภัย", "กินข้าว", "นอนพัก", "เล่นเกม"], c: 0 },
+            { q: "ป้ายวงกลมสีน้ำเงิน หมายถึงอะไร?", a: ["ป้ายห้าม", "ป้ายบังคับให้ปฏิบัติ", "ป้ายเตือน", "ป้ายทางหนีไฟ"], c: 1 },
+            { q: "การยกของหนักที่ถูกต้องควรทำอย่างไร?", a: ["ก้มหลังยก", "ย่อเข่าและใช้กำลังขา", "ใช้มือเดียวหิ้ว", "โยน"], c: 1 },
+            { q: "SOC Card มีไว้เพื่ออะไร?", a: ["บัตรเติมเงิน", "บันทึกการสังเกตความปลอดภัย", "บัตรพนักงาน", "นามบัตร"], c: 1 },
+            { q: "ความปลอดภัยเริ่มต้นที่ใคร?", a: ["หัวหน้างาน", "จป.", "ตัวเอง", "เพื่อนข้างบ้าน"], c: 2 },
+            { q: "หากพบน้ำมันหกบนพื้นเรือควรทำอย่างไร?", a: ["เดินผ่านไป", "ทำความสะอาดและกั้นเขตทันที", "รอให้แห้งเอง", "เทน้ำซ้ำ"], c: 1 }
+        ],
+        3: [ // ตอนที่ 3: กฎหมายและสิทธิ
+            { q: "นายจ้างต้องจัดอุปกรณ์ความปลอดภัย (PPE) ให้ลูกจ้างอย่างไร?", a: ["ขายให้", "จัดหาให้ฟรี", "ให้ยืมแล้วหักเงิน", "ให้พนักงานหามาเอง"], c: 1 },
+            { q: "ลูกจ้างมีหน้าที่อย่างไรเกี่ยวกับความปลอดภัย?", a: ["ไม่ต้องทำอะไร", "ปฏิบัติตามกฎระเบียบอย่างเคร่งครัด", "ทำบ้างไม่ทำบ้าง", "ลาออก"], c: 1 },
+            { q: "หากได้รับบาดเจ็บจากการทำงานต้องแจ้งใคร?", a: ["ไม่บอกใคร", "แจ้งหัวหน้างานทันที", "ไปหาหมอเองเงียบๆ", "โพสต์ลงโซเชียล"], c: 1 },
+            { q: "จป. ย่อมาจากคำว่าอะไร?", a: ["เจ้าหน้าที่ประปา", "เจ้าหน้าที่ความปลอดภัยในการทำงาน", "เจ้านายประจำเป็น", "เจ้าของโปรเจกต์"], c: 1 },
+            { q: "พนักงานมีสิทธิ 'หยุดทำงาน' (Stop Work) ได้เมื่อใด?", a: ["เมื่อขี้เกียจ", "เมื่อพบว่างานนั้นไม่ปลอดภัย", "เมื่อหิวข้าว", "เมื่ออากาศร้อน"], c: 1 },
+            { q: "ป้ายสีเขียวในโรงงานหรือเรือมักหมายถึงอะไร?", a: ["จุดอันตราย", "ปฐมพยาบาล/ทางหนีไฟ", "เขตสูบบุหรี่", "ที่เก็บขยะ"], c: 1 },
+            { q: "การทำงานล่วงเวลา (OT) ต้องเป็นไปตามกฎหมายใด?", a: ["กฎหมายแพ่ง", "พรบ.คุ้มครองแรงงาน", "กฎหมายอาญา", "กฎหมายจราจร"], c: 1 },
+            { q: "วันหยุดประจำสัปดาห์ตามกฎหมายต้องมีอย่างน้อยกี่วัน?", a: ["0 วัน", "1 วัน", "3 วัน", "5 วัน"], c: 1 },
+            { q: "การปฐมพยาบาลเบื้องต้นเป็นหน้าที่ของใคร?", a: ["หมอเท่านั้น", "ทุกคนที่ผ่านการอบรม", "ยาม", "คนขับรถ"], c: 1 },
+            { q: "กฎระเบียบความปลอดภัยมีไว้เพื่อใคร?", a: ["บริษัท", "พนักงานทุกคน", "จป.", "ตำรวจ"], c: 1 }
+        ],
+        4: [ // ตอนที่ 4: สุขอนามัยและสิ่งแวดล้อม
+            { q: "ขยะอันตรายควรทิ้งในถังสีอะไร?", a: ["เขียว", "แดง", "เหลือง", "น้ำเงิน"], c: 1 },
+            { q: "ก่อนรับประทานอาหารควรทำอย่างไร?", a: ["ล้างมือให้สะอาด", "นอน", "ทำงานต่อ", "เล่นโทรศัพท์"], c: 0 },
+            { q: "การแยกขยะมีประโยชน์อย่างไร?", a: ["ทำให้ถังขยะเต็มช้า", "ช่วยรักษาสิ่งแวดล้อมและรีไซเคิลได้", "เปลืองเวลา", "เท่"], c: 1 },
+            { q: "โรคติดต่อที่ป้องกันได้ด้วยการสวมหน้ากากคือโรคอะไร?", a: ["ปวดหัว", "ไข้หวัด/โควิด-19", "ปวดหลัง", "ท้องเสีย"], c: 1 },
+            { q: "การสูบบุหรี่บนเรือควรทำที่ใด?", a: ["ในห้องนอน", "ในห้องเครื่อง", "บริเวณที่จัดไว้ให้เท่านั้น", "ที่ไหนก็ได้"], c: 2 },
+            { q: "น้ำเสียบนเรือควรจัดการอย่างไร?", a: ["เทลงทะเลทันที", "บำบัดหรือเก็บลงถังเก็บน้ำเสียตามระเบียบ", "เทลงพื้นเรือ", "เก็บใส่ขวดทิ้งขยะ"], c: 1 },
+            { q: "การดื่มแอลกอฮอล์ขณะปฏิบัติหน้าที่บนเรือมีโทษอย่างไร?", a: ["ไม่มีความผิด", "ผิดระเบียบร้ายแรงและอาจถูกเลิกจ้าง", "แค่ตักเตือน", "ให้ดื่มต่อได้"], c: 1 },
+            { q: "การนอนหลับพักผ่อนให้เพียงพอส่งผลอย่างไรต่อการทำงาน?", a: ["ทำให้ง่วงกว่าเดิม", "เพิ่มสมาธิและลดอุบัติเหตุ", "ไม่มีผล", "ทำให้ทำงานช้าลง"], c: 1 },
+            { q: "หากพบหนูหรือแมลงสาบในห้องอาหารเรือควรทำอย่างไร?", a: ["เลี้ยงไว้", "แจ้งฝ่ายบริการหรือผู้ดูแลเพื่อกำจัด", "ปล่อยไป", "ตั้งชื่อให้"], c: 1 },
+            { q: "การรักษาความสะอาดในที่พักอาศัยบนเรือเป็นหน้าที่ของใคร?", a: ["แม่บ้านเท่านั้น", "พนักงานทุกคนที่พักอาศัย", "กัปตัน", "วิศวกร"], c: 1 }
+        ]
+    };
+
+    let currentUser = "", currentPos = "";
+    let currentLessonIdx = 0;
+    let currentVideoIdx = 0;
+    let scores = { 1: null, 2: null, 3: null, 4: null };
+    // นำลิงก์ที่ได้จากการ Deploy มาวางตรงนี้
+const DATABASE_URL = "https://script.google.com/macros/s/AKfycbwyAZMLgKTwjXMiZAhXXBx8S60BENZsUl_gCgRz2NcAt43bkoOCysjTgtqesSG_N-JSpQ/exec";
+
+    function isQuizInProgress() { return document.getElementById('quiz-area').style.display === 'block'; }
+
+    function saveProgress() {
+        if(!currentUser || !currentPos) return;
+        const data = { name: currentUser, pos: currentPos, currentLessonIdx, scores };
+        const storageKey = `TMS_User_${currentUser.replace(/\s/g, '_')}`;
+        localStorage.setItem(storageKey, JSON.stringify(data));
+    }
+
+    function enterTraining() {
+    const nameInput = document.getElementById('username').value.trim().toUpperCase();
+    const posInput = document.getElementById('userposition').value;
+    if(!nameInput || !posInput) return alert("กรุณากรอกชื่อและเลือกตำแหน่ง");
+
+    currentUser = nameInput;
+    currentPos = posInput;
+
+    // --- ส่วนที่เพิ่ม: ดึงข้อมูลเก่าจาก LocalStorage ---
+    const storageKey = `TMS_User_${currentUser.replace(/\s/g, '_')}`;
+    const savedData = localStorage.getItem(storageKey);
+
+    if (savedData) {
+        const parsed = JSON.parse(savedData);
+        currentLessonIdx = parsed.currentLessonIdx || 0;
+        scores = parsed.scores || { 1: null, 2: null, 3: null, 4: null };
+        alert(`ยินดีต้อนรับกลับคุณ ${currentUser} ระบบจะพาคุณไปยังบทเรียนล่าสุด`);
+    }
+    // -------------------------------------------
+
+    document.getElementById('login-section').style.display = 'none';
+    document.getElementById('main-header').style.display = 'flex';
+    document.getElementById('training-page').style.display = 'flex';
+    document.getElementById('display-name').innerText = currentUser;
+    
+    loadLesson(currentLessonIdx); // โหลดบทเรียนที่ค้างไว้
+}
+
+    function loadLesson(idx) {
+        currentLessonIdx = idx;
+        currentVideoIdx = 0;
+        updateVideoUI();
+        updateSidebar();
+    }
+
+    function updateVideoUI() {
+    const lesson = lessons[currentLessonIdx];
+    
+    // --- ส่วนที่ต้องเพิ่ม: อัปเดตวิดีโอใน iframe ---
+    const videoUrl = lesson.videos[currentVideoIdx];
+    document.getElementById('videoPlayer').src = videoUrl;
+    // ----------------------------------------
+
+    document.getElementById('content-title').innerText = `ตอนที่ ${lesson.id}: ${lesson.name}`;
+    document.getElementById('sub-title').innerText = lesson.subTopics[currentVideoIdx] || "";
+    
+    // ตั้งค่าการแสดงผลปุ่ม
+    document.getElementById('v-prev').style.visibility = currentVideoIdx === 0 ? 'hidden' : 'visible';
+    
+    const isLastVideo = currentVideoIdx === lesson.videos.length - 1;
+    document.getElementById('v-next').style.display = isLastVideo ? 'none' : 'block';
+    document.getElementById('q-start').style.display = isLastVideo ? 'block' : 'none';
+
+    // เพิ่มการเปิดพื้นที่วิดีโอและปุ่มควบคุม (กรณีที่เพิ่งผ่าน Quiz มา)
+    document.getElementById('video-area').style.display = 'block';
+    document.getElementById('control-area').style.display = 'flex';
+    document.getElementById('quiz-area').style.display = 'none';
+}
+
+    function changeVideo(dir) { currentVideoIdx += dir; updateVideoUI(); }
+
+    function showQuiz() {
+        // --- ส่วนที่เพิ่ม: สั่งหยุดวิดีโอโดยการล้าง src ---
+        document.getElementById('videoPlayer').src = ""; 
+        
+        document.getElementById('video-area').style.display = 'none';
+        document.getElementById('control-area').style.display = 'none';
+        document.getElementById('quiz-area').style.display = 'block';
+        
+        const qContainer = document.getElementById('quiz-questions');
+        qContainer.innerHTML = "";
+        const questions = quizData[lessons[currentLessonIdx].id] || [];
+        questions.forEach((item, i) => {
+            const qDiv = document.createElement('div');
+            qDiv.style.marginBottom = "20px";
+            qDiv.innerHTML = `<p><b>${i+1}. ${item.q}</b></p>`;
+            item.a.forEach((ans, j) => {
+                qDiv.innerHTML += `<label style="display:block;"><input type="radio" name="q${i}" value="${j}"> ${ans}</label>`;
+            });
+            qContainer.appendChild(qDiv);
+        });
+        window.currentQuestionsOnScreen = questions;
+    }
+
+    function submitQuiz() {
+        const lesson = lessons[currentLessonIdx];
+        const questions = window.currentQuestionsOnScreen;
+        let correct = 0;
+        questions.forEach((item, i) => {
+            const selected = document.querySelector(`input[name="q${i}"]:checked`);
+            if(selected && parseInt(selected.value) === item.c) correct++;
+        });
+        
+        const scorePercent = (correct / questions.length) * 100;
+        const actualScore = (correct / questions.length) * lesson.fullScore;
+        
+        if(scorePercent < 85) {
+            alert(`ไม่ผ่านเกณฑ์! คุณได้ ${actualScore.toFixed(2)} (${scorePercent.toFixed(2)}%)`);
+            showQuiz();
+        } else {
+            scores[lesson.id] = actualScore; // บันทึกคะแนน
+            saveProgress(); // บันทึกข้อมูลลงเครื่องพนักงาน
+            sendDataToDatabase(); // ส่งข้อมูลไป Google Sheet
+            showPassedScreen(); // แสดงหน้าสอบผ่าน
+        }
+    }
+
+    function showPassedScreen() {
+        // --- ส่วนที่เพิ่ม: สั่งหยุดวิดีโอเมื่อเข้าสู่หน้าสอบผ่าน ---
+        document.getElementById('videoPlayer').src = "";
+
+        document.getElementById('quiz-area').style.display = 'none';
+        document.getElementById('passed-area').style.display = 'block';
+        
+        const currentLessonScore = scores[lessons[currentLessonIdx].id];
+        document.getElementById('score-result').innerText = `คะแนนของคุณ: ${Number(currentLessonScore).toFixed(2)} / ${lessons[currentLessonIdx].fullScore}`;
+        
+        const allPassed = lessons.every(l => scores[l.id] !== null && (scores[l.id] / l.fullScore * 100) >= 85);
+        const isLastLesson = currentLessonIdx === lessons.length - 1;
+
+        document.getElementById('next-btn-passed').style.display = isLastLesson ? 'none' : 'block';
+        document.getElementById('cert-btn').style.display = (isLastLesson && allPassed) ? 'block' : 'none';
+    }
+
+    function goNextLesson() {
+    document.getElementById('passed-area').style.display = 'none';
+    currentLessonIdx++; // เพิ่มค่า index
+    
+    if (currentLessonIdx < lessons.length) {
+        saveProgress(); // <--- บันทึกข้อมูลลง LocalStorage ทันที
+        loadLesson(currentLessonIdx);
+    } else {
+        alert("คุณเรียนจบครบทุกบทเรียนแล้ว!");
+        currentLessonIdx = lessons.length - 1; 
+        loadLesson(currentLessonIdx);
+    }
+}
+
+    function toggleScoreModal(show) {
+        const m = document.getElementById('score-modal');
+        if(show) {
+            const body = document.getElementById('modal-body');
+            body.innerHTML = "";
+            lessons.forEach(l => {
+                const s = scores[l.id];
+                const statusText = s !== null ? `คะแนน: ${Number(s).toFixed(2)}` : "ยังไม่เรียน";
+                body.innerHTML += `<p>ตอนที่ ${l.id}: ${statusText}</p>`;
+            });
+            m.style.display = 'flex';
+        } else m.style.display = 'none';
+    }
+
+    async function sendDataToDatabase() {
+        if (!DATABASE_URL) return;
+        
+        const total = Object.values(scores).reduce((a, b) => (a || 0) + (b || 0), 0);
+        const isAllPassed = lessons.every(l => scores[l.id] !== null && (scores[l.id] / l.fullScore * 100) >= 85);
+        
+        const payload = { 
+            name: currentUser, 
+            pos: currentPos, 
+            s1: scores[1] !== null ? scores[1].toFixed(2) : "0",
+            s2: scores[2] !== null ? scores[2].toFixed(2) : "0",
+            s3: scores[3] !== null ? scores[3].toFixed(2) : "0",
+            s4: scores[4] !== null ? scores[4].toFixed(2) : "0",
+            total: total.toFixed(2),
+            status: isAllPassed ? "PASS" : "LEARNING"
+        };
+
+        try {
+            await fetch(DATABASE_URL, { 
+                method: "POST", 
+                mode: "no-cors", 
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload) 
+            });
+            console.log("Data sent successfully");
+        } catch (e) {
+            console.error("Error sending data:", e);
+        }
+    }
+
+    function updateSidebar() {
+        const container = document.getElementById('side-items');
+        container.innerHTML = "";
+        
+        lessons.forEach((l, idx) => {
+            // 1. สร้างหัวข้อหลัก (ตอนที่...)
+            const item = document.createElement('div');
+            item.className = `episode-item ${idx === currentLessonIdx ? 'active' : ''}`;
+            item.innerText = `ตอนที่ ${l.id}: ${l.name}`;
+            // ถ้าต้องการให้กดที่หัวข้อหลักแล้วไปบทนั้นเลย (Optional)
+            // item.onclick = () => loadLesson(idx); 
+            container.appendChild(item);
+
+            // 2. ถ้าเป็นตอนที่กำลังเรียนอยู่ ให้แสดงหัวข้อย่อย (Sub-topics)
+            if (idx === currentLessonIdx) {
+                l.subTopics.forEach((sub, sIdx) => {
+                    const subItem = document.createElement('div');
+                    // ใส่ Class active-sub ถ้าเป็นหัวข้อวิดีโอที่กำลังดูอยู่
+                    subItem.className = `sub-item ${sIdx === currentVideoIdx ? 'active-sub' : ''}`;
+                    subItem.innerText = `${sIdx + 1}. ${sub}`;
+                    
+                    // เพิ่มความสามารถให้คลิกหัวข้อย่อยเพื่อข้ามวิดีโอได้
+                    subItem.onclick = () => {
+                        currentVideoIdx = sIdx;
+                        updateVideoUI();
+                        updateSidebar(); // อัปเดตสีแถบข้าง
+                    };
+                    
+                    container.appendChild(subItem);
+                });
+            }
+        });
+        
+        // --- แก้ไขส่วนการคำนวณ Progress ด้านล่างนี้ ---
+    
+    // นับจำนวนบทที่มีคะแนนแล้ว (เรียนจบแล้ว)
+    const completedLessons = Object.values(scores).filter(s => s !== null).length;
+    
+    // คำนวณเป็นเปอร์เซ็นต์
+    const progress = (completedLessons / lessons.length) * 100;
+    
+    // อัปเดตแสดงผลบนหน้าจอ
+    document.getElementById('prog-percent').innerText = Math.round(progress) + "%";
+    document.getElementById('prog-fill').style.width = progress + "%";
+}
+
+    // 1. แก้ไขฟังก์ชันดาวน์โหลดเกียรติบัตร และเปิดปุ่ม Feedback
+    // --- เริ่มต้นส่วนที่วางใหม่ ---
+
+    function downloadCert() {
+        const nameEl = document.getElementById('cert-name');
+        const posEl = document.getElementById('cert-pos');
+        const dateEl = document.getElementById('cert-date');
+
+        // ตรวจสอบว่ามีชื่อผู้ใช้หรือไม่
+        if(!currentUser) return alert("กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
+
+        // ใส่ข้อมูลลงในหน้าใบเซอร์ (Hidden Template)
+        nameEl.innerText = currentUser;
+        posEl.innerText = currentPos.toUpperCase();
+        const d = new Date();
+        const dateStr = `Issued on: ${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`;
+        dateEl.innerText = dateStr;
+
+        alert("ระบบกำลังสร้างไฟล์หลักฐานและส่งไปยังฐานข้อมูล กรุณารอสักครู่...");
+
+        html2canvas(document.querySelector("#cert-template"), { 
+            scale: 2, 
+            useCORS: true,
+            allowTaint: true
+        }).then(canvas => {
+            const imageData = canvas.toDataURL("image/png");
+
+            // 1. ดาวน์โหลดลงเครื่องพนักงาน
+            const link = document.createElement('a');
+            link.download = `TMS_Cert_${currentUser}.png`;
+            link.href = imageData;
+            link.click();
+            
+            // 2. ส่งรูปภาพ Base64 ไปยัง Google Drive (Action: SAVE_CERT_IMAGE)
+            sendImageToDatabase(imageData); 
+            
+            document.getElementById('feedback-btn').style.display = 'block';
+        }).catch(err => {
+            console.error("Canvas Error: ", err);
+            alert("เกิดข้อผิดพลาดในการสร้างไฟล์: " + err);
+        });
+    }
+
+    async function sendImageToDatabase(base64Data) {
+        if (!DATABASE_URL) return;
+        const payload = { 
+            name: currentUser, 
+            pos: currentPos, 
+            image: base64Data, 
+            action: "SAVE_CERT_IMAGE" 
+        };
+        fetch(DATABASE_URL, { method: "POST", mode: "no-cors", body: JSON.stringify(payload) });
+    }
+
+    function submitQuiz() {
+        const lesson = lessons[currentLessonIdx];
+        const questions = window.currentQuestionsOnScreen;
+        if (!questions) return;
+
+        let correct = 0;
+        let allAnswered = true;
+        questions.forEach((item, i) => {
+            const selected = document.querySelector(`input[name="q${i}"]:checked`);
+            if(!selected) allAnswered = false;
+            if(selected && parseInt(selected.value) === item.c) correct++;
+        });
+
+        if(!allAnswered) return alert("กรุณาตอบคำถามให้ครบทุกข้อ");
+
+        const scorePercent = (correct / questions.length) * 100;
+        const actualScore = (correct / questions.length) * lesson.fullScore;
+
+        if(scorePercent < 85) {
+            alert(`ไม่ผ่านเกณฑ์! คุณได้ ${actualScore.toFixed(2)} (${scorePercent.toFixed(2)}%) \nเกณฑ์ผ่านคือ 85% กรุณาลองใหม่อีกครั้งครับ`);
+            showQuiz();
+        } else {
+            scores[lesson.id] = actualScore;
+            saveProgress(); 
+            sendDataToDatabase(); 
+            showPassedScreen();
+        }
+    }
+
+    async function sendDataToDatabase() {
+        if (!DATABASE_URL) return;
+        const total = Object.values(scores).reduce((a, b) => (a || 0) + (b || 0), 0);
+        const passedCount = Object.values(scores).filter(s => s !== null && (s >= (lessons.find(l => l.id == Object.keys(scores).find(k => scores[k] == s)).fullScore * 0.85))).length;
+        const isAllPassed = passedCount === lessons.length;
+        const progressStatus = `Completed ${passedCount}/${lessons.length} Lessons`;
+
+        const payload = { 
+            name: currentUser, 
+            pos: currentPos, 
+            s1: scores[1] !== null ? scores[1].toFixed(2) : "0",
+            s2: scores[2] !== null ? scores[2].toFixed(2) : "0",
+            s3: scores[3] !== null ? scores[3].toFixed(2) : "0",
+            s4: scores[4] !== null ? scores[4].toFixed(2) : "0",
+            total: total.toFixed(2),
+            progress: progressStatus,
+            status: isAllPassed ? "PASS" : "LEARNING"
+        };
+
+        try {
+            await fetch(DATABASE_URL, { 
+                method: "POST", 
+                mode: "no-cors", 
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload) 
+            });
+            console.log("Score Data Sent");
+        } catch (e) {
+            console.error("Database Error:", e);
+        }
+    }
+
+    function showFeedbackForm() {
+        const feedbackUrl = "https://forms.office.com/Pages/ResponsePage.aspx?id=a2FdX4nDG0KCzdV7WUE_2m2IwzCWvphFuyz0wRMfS4tUQTNMSTNMMU1aOFlYSUZONFI4SEtNSkVTQi4u"; 
+        window.open(feedbackUrl, '_blank');
+    }
+    // --- สิ้นสุดส่วนที่วางใหม่ ---
+function logout() {
+        if(confirm("คุณต้องการออกจากระบบใช่หรือไม่?")) {
+            // ล้างข้อมูลในตัวแปร
+            currentUser = "";
+            currentPos = "";
+            currentLessonIdx = 0;
+            currentVideoIdx = 0;
+            scores = { 1: null, 2: null, 3: null, 4: null };
+
+            // เปลี่ยนหน้ากลับไปที่ Login
+            document.getElementById('training-page').style.display = 'none';
+            document.getElementById('main-header').style.display = 'none';
+            document.getElementById('login-section').style.display = 'flex';
+            
+            // ล้างค่าในช่อง Input เดิม
+            document.getElementById('username').value = "";
+            document.getElementById('userposition').value = "";
+            
+            // ล้าง iframe วิดีโอเพื่อหยุดเสียง
+            document.getElementById('videoPlayer').src = "";
+            
+            alert("ออกจากระบบเรียบร้อยแล้ว");
+        }
+    }
+// เพิ่มฟังก์ชันสำหรับเล่นวิดีโอซ้ำ (แก้ไขอาการค้าง)
+    function rewatchVideo() {
+        document.getElementById('passed-area').style.display = 'none';
+        document.getElementById('video-area').style.display = 'block';
+        document.getElementById('control-area').style.display = 'flex';
+        updateVideoUI();
+    }
+
+    // เพิ่มฟังก์ชันสำหรับล้างค่าหน้าจอตอนกดออกจากระบบ (ป้องกันพนักงานคนถัดไปเห็นข้อมูลค้าง)
+    function resetUI() {
+        document.getElementById('training-page').style.display = 'none';
+        document.getElementById('main-header').style.display = 'none';
+        document.getElementById('login-section').style.display = 'flex';
+        document.getElementById('username').value = "";
+        document.getElementById('userposition').value = "";
+        document.getElementById('videoPlayer').src = "";
+    }
+</script>
+
+    <div id="score-modal">
+        <div class="modal-content">
+            <h3 style="color:#002d55;">คะแนนสอบสะสม</h3>
+            <hr><div id="modal-body" style="padding:10px 0;"></div>
+            <button class="btn-login" style="margin-top:20px;" onclick="toggleScoreModal(false)">ปิดหน้าต่าง</button>
+        </div>
+    </div>
+<div id="cert-template">
+    <div class="cert-container">
+        <div class="cert-info-overlay">
+            <h1 id="cert-name" class="cert-name-text"></h1>
+            <p id="cert-pos" class="cert-pos-text"></p>
+        </div>
+        <div id="cert-date" class="cert-date-info"></div>
+    </div>
+</div>
+</body>
+</html>
